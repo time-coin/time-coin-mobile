@@ -224,16 +224,23 @@ class WalletManager {
             tx.addOutput(TxOutput.new(amount: change, address: changeAddr))
         }
 
-        let signingIdx: Int
-        if let fa = fromAddress, fa != primaryAddress, let idx = addresses.firstIndex(of: fa) {
-            signingIdx = idx
-        } else {
-            signingIdx = 0
+        // Sign each input with the keypair for its own UTXO's address.
+        // When fromAddress is nil, UTXOs from multiple addresses may be selected,
+        // so we can't use a single keypair for all inputs.
+        for (idx, utxo) in selected.enumerated() {
+            let addrIdx: Int
+            if utxo.address == primaryAddress {
+                addrIdx = 0
+            } else if let i = addresses.firstIndex(of: utxo.address) {
+                addrIdx = i
+            } else {
+                addrIdx = 0
+            }
+            guard let inputKeypair = deriveKeypair(index: addrIdx) else {
+                throw WalletError.keypairDerivationFailed
+            }
+            try tx.sign(keypair: inputKeypair, inputIndex: idx)
         }
-        guard let signingKeypair = deriveKeypair(index: signingIdx) else {
-            throw WalletError.keypairDerivationFailed
-        }
-        try tx.signAll(keypair: signingKeypair)
 
         // Remove spent UTXOs
         let spentIds = Set(selected.map { "\($0.txid):\($0.vout)" })

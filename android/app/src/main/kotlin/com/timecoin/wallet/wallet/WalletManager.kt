@@ -135,12 +135,19 @@ class WalletManager private constructor(
             tx.addOutput(TxOutput.new(change, changeAddr))
         }
 
-        // Sign all inputs with the keypair for the source address (or primary)
-        val signingKeypair = if (fromAddress != null && fromAddress != primaryAddress) {
-            val idx = addresses.indexOf(fromAddress)
-            if (idx >= 0) deriveKeypair(idx) else keypair
-        } else keypair
-        tx.signAll(signingKeypair)
+        // Sign each input with the keypair for its own UTXO's address.
+        // When fromAddress is null, UTXOs from multiple addresses may be selected,
+        // so we can't use a single keypair for all inputs.
+        for ((idx, utxo) in selected.withIndex()) {
+            val inputKeypair = when {
+                utxo.address == primaryAddress -> keypair
+                else -> {
+                    val addrIdx = addresses.indexOf(utxo.address)
+                    if (addrIdx >= 0) deriveKeypair(addrIdx) else keypair
+                }
+            }
+            tx.sign(inputKeypair, idx)
+        }
 
         // Remove spent UTXOs
         for (utxo in selected) {

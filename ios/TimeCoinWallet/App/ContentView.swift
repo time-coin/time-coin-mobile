@@ -20,7 +20,7 @@ struct ContentView: View {
                 case .receive:             ReceiveView()
                 case .qrScanner:           QrScannerView()
                 case .transactionDetail:   TransactionDetailView()
-                case .paymentRequest:      PaymentRequestView()
+                case .paymentRequest:      PaymentRequestFormView()
                 case .paymentRequestReview: PaymentRequestReviewView()
                 case .paymentRequests:     PaymentRequestsView()
                 case .changePin:           ChangePinView()

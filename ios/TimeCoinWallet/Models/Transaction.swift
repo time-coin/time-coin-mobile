@@ -57,6 +57,9 @@ struct TimeCoinTransaction: Codable {
     var outputs: [TxOutput]
     let lockTime: Int
     let timestamp: Int64
+    // Mirrors masternode struct field order; serde_json emits Option::None as null.
+    private let specialData: [String: String]? = nil
+    private let encryptedMemo: [Int]? = nil
 
     init(version: Int = 2, lockTime: Int = 0,
          timestamp: Int64 = Int64(Date().timeIntervalSince1970)) {
@@ -162,5 +165,7 @@ struct TimeCoinTransaction: Codable {
     enum CodingKeys: String, CodingKey {
         case version, inputs, outputs, timestamp
         case lockTime = "lock_time"
+        case specialData = "special_data"
+        case encryptedMemo = "encrypted_memo"
     }
 }

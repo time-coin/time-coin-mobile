@@ -22,8 +22,8 @@ android {
         applicationId = "com.timecoin.wallet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 38
-        versionName = "0.5.13"
+        versionCode = 39
+        versionName = "0.5.14"
         // NOTE: When updating versionCode or versionName, also update the website:
         //   ~/projects/time-website  →  js/config.js  →  mobileVersion  (single source of truth)
 

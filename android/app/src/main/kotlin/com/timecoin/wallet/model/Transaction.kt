@@ -7,6 +7,7 @@ import com.timecoin.wallet.crypto.toHexString
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -107,6 +108,9 @@ data class Transaction(
     val outputs: MutableList<TxOutput> = mutableListOf(),
     @SerialName("lock_time") val lockTime: Int = 0,
     val timestamp: Long = System.currentTimeMillis() / 1000,
+    // Mirrors masternode struct field order; serde_json emits Option::None as null.
+    @SerialName("special_data") val specialData: JsonElement? = null,
+    @SerialName("encrypted_memo") val encryptedMemo: JsonElement? = null,
 ) {
     fun addInput(input: TxInput) { inputs.add(input) }
 

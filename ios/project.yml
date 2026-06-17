@@ -35,8 +35,8 @@ targets:
       path: TimeCoinWallet/Info.plist
       properties:
         CFBundleDisplayName: TIME Wallet
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         NSCameraUsageDescription: Camera is needed to scan QR codes
         NSFaceIDUsageDescription: Face ID is used to unlock your wallet

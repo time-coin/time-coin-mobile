@@ -455,6 +455,19 @@ class WalletService: ObservableObject {
         _ = try? await mn.markPaymentRequestViewed(requestId: req.id, payerAddress: w.primaryAddress)
     }
 
+    func reviewStoredRequest(_ pr: PaymentRequest) {
+        incomingPaymentRequest = IncomingPaymentRequest(
+            id: pr.id, requesterAddress: pr.requesterAddress, payerAddress: pr.payerAddress,
+            amountSats: pr.amountSats, memo: pr.memo, requesterName: pr.requesterName,
+            timestamp: pr.createdAt
+        )
+        screen = .paymentRequestReview
+        Task {
+            guard let mn = masternode else { return }
+            _ = try? await mn.markPaymentRequestViewed(requestId: pr.id, payerAddress: pr.payerAddress)
+        }
+    }
+
     // MARK: - Contacts
 
     func saveContact(_ contact: Contact) {
