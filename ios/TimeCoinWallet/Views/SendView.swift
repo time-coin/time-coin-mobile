@@ -6,6 +6,8 @@ struct SendView: View {
     @State private var amountText = ""
     @State private var isLoading = false
     @State private var showQr = false
+    // 0 = any address (nil fromAddress — UTXOs from all HD addresses)
+    // 1+ = wallet.addresses[idx - 1]
     @State private var fromAddressIdx = 0
 
     private var amountSats: Int64? {
@@ -16,6 +18,13 @@ struct SendView: View {
     private var fee: Int64 {
         guard let amt = amountSats else { return 0 }
         return FeeSchedule.default.calculateFee(sendAmount: amt)
+    }
+
+    // nil means gather UTXOs from all HD addresses (default)
+    private var selectedFromAddress: String? {
+        guard fromAddressIdx > 0 else { return nil }
+        let idx = fromAddressIdx - 1
+        return wallet.addresses.indices.contains(idx) ? wallet.addresses[idx] : nil
     }
 
     var body: some View {
@@ -38,11 +47,12 @@ struct SendView: View {
                 if wallet.addresses.count > 1 {
                     Section("Send From") {
                         Picker("From Address", selection: $fromAddressIdx) {
+                            Text("Any address").tag(0)
                             ForEach(wallet.addresses.indices, id: \.self) { idx in
                                 let addr = wallet.addresses[idx]
                                 Text(addr.prefix(12) + "…" + addr.suffix(6))
                                     .font(.system(.caption, design: .monospaced))
-                                    .tag(idx)
+                                    .tag(idx + 1)
                             }
                         }
                         .labelsHidden()
@@ -80,10 +90,8 @@ struct SendView: View {
                     Button {
                         guard let amt = amountSats else { return }
                         isLoading = true
-                        let fromAddr = wallet.addresses.indices.contains(fromAddressIdx)
-                            ? wallet.addresses[fromAddressIdx] : nil
                         Task {
-                            await wallet.send(toAddress: toAddress, amount: amt, fromAddress: fromAddr)
+                            await wallet.send(toAddress: toAddress, amount: amt, fromAddress: selectedFromAddress)
                             isLoading = false
                             if wallet.error == nil { wallet.screen = .overview }
                         }
