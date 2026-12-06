@@ -631,7 +631,7 @@ class WalletService: ObservableObject {
             }
             guard self.transactionsSynced else { return }
 
-            self.bgSyncOffset = Int((try? self.db?.getSetting(key: "bg_sync_offset")) ?? "") ?? 50
+            self.bgSyncOffset = Int((try? self.db?.getSetting(key: "bg_sync_offset_v2")) ?? "") ?? 50
 
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 500_000_000)
@@ -646,7 +646,7 @@ class WalletService: ObservableObject {
                     try? self.db?.upsertTransactions(rawTxs)
                     self.transactions = (try? self.db?.getAllTransactions()) ?? self.transactions
                     self.bgSyncOffset += rawTxs.count
-                    try? self.db?.setSetting(key: "bg_sync_offset", value: "\(self.bgSyncOffset)")
+                    try? self.db?.setSetting(key: "bg_sync_offset_v2", value: "\(self.bgSyncOffset)")
                     if rawTxs.count < 100 {
                         self.hasMoreTransactions = false
                         break
@@ -671,7 +671,7 @@ class WalletService: ObservableObject {
                 try? self.db?.upsertTransactions(rawTxs)
                 self.transactions = (try? self.db?.getAllTransactions()) ?? self.transactions
                 self.bgSyncOffset += rawTxs.count
-                try? self.db?.setSetting(key: "bg_sync_offset", value: "\(self.bgSyncOffset)")
+                try? self.db?.setSetting(key: "bg_sync_offset_v2", value: "\(self.bgSyncOffset)")
                 if rawTxs.count < 100 { self.hasMoreTransactions = false }
             } catch {
                 self.error = error.localizedDescription

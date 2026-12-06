@@ -935,7 +935,7 @@ class WalletService @Inject constructor(
                 ?: run { Log.w(TAG, "backgroundSync: timed out waiting for initial sync"); return@launch }
 
             // Restore saved offset so we resume across sessions
-            bgSyncOffset = settingDao.get("bg_sync_offset")?.toIntOrNull() ?: INITIAL_TX_LIMIT
+            bgSyncOffset = settingDao.get("bg_sync_offset_v2")?.toIntOrNull() ?: INITIAL_TX_LIMIT
             Log.d(TAG, "backgroundSync: starting at offset=$bgSyncOffset")
 
             while (isActive) {
@@ -957,7 +957,7 @@ class WalletService @Inject constructor(
                     cacheTransactionsToDb(processed)
                     _transactions.value = transactionDao.getAll().map { it.toTransactionRecord() }
                     bgSyncOffset += rawTxs.size
-                    settingDao.set(SettingEntity("bg_sync_offset", bgSyncOffset.toString()))
+                    settingDao.set(SettingEntity("bg_sync_offset_v2", bgSyncOffset.toString()))
                     Log.d(TAG, "backgroundSync: cached ${processed.size} transactions, offset now $bgSyncOffset")
 
                     if (rawTxs.size < TX_PAGE_SIZE) {
@@ -2105,7 +2105,7 @@ class WalletService @Inject constructor(
         scope.launch {
             try {
                 transactionDao.deleteAll()
-                settingDao.delete("bg_sync_offset")
+                settingDao.delete("bg_sync_offset_v2")
                 Log.d(TAG, "deleteWallet: cleared transaction cache")
             } catch (e: Exception) {
                 Log.e(TAG, "deleteWallet: failed to clear DB", e)
@@ -2143,7 +2143,7 @@ class WalletService @Inject constructor(
             try {
                 // Clear DB caches
                 transactionDao.deleteAll()
-                settingDao.delete("bg_sync_offset")
+                settingDao.delete("bg_sync_offset_v2")
                 consolidateCache.clear()
                 sendRecipientCache.clear()
                 bgSyncOffset = INITIAL_TX_LIMIT
@@ -2227,7 +2227,7 @@ class WalletService @Inject constructor(
             _success.value = "Backup restored. Reloading wallet..."
             scope.launch {
                 transactionDao.deleteAll()
-                settingDao.delete("bg_sync_offset")
+                settingDao.delete("bg_sync_offset_v2")
             }
             // Reset state, user will need to unlock
             wallet = null
