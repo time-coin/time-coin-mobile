@@ -86,24 +86,35 @@ class MasternodeClient(
         return parseTransactionList(result)
     }
 
-    /** Get transaction history across multiple addresses (batched). */
+    /**
+     * Get transaction history across multiple addresses (batched), newest first.
+     *
+     * `offset` skips that many of the newest entries (for "load more"). The
+     * node's third `listtransactionsmulti` param is a minimum block height,
+     * not an offset, so paging is done here: fetch the newest offset+limit
+     * entries and drop the first `offset`. Works with every node version.
+     */
     suspend fun getTransactionsMulti(addresses: List<String>, limit: Int = 50, offset: Int = 0): List<TransactionRecord> {
-        if (addresses.size <= BATCH_SIZE) {
-            val result = rpcCall("listtransactionsmulti", buildJsonArray {
-                add(buildJsonArray { addresses.forEach { add(it) } }); add(limit); add(offset)
-            })
-            return parseTransactionList(result)
+        val skip = offset.coerceAtLeast(0)
+        // 0 means "no limit" to the node.
+        val want = if (limit > 0) limit + skip else 0
+        suspend fun fetch(chunk: List<String>): List<TransactionRecord> =
+            parseTransactionList(rpcCall("listtransactionsmulti", buildJsonArray {
+                add(buildJsonArray { chunk.forEach { add(it) } }); add(want)
+            }))
+
+        val newestFirst = if (addresses.size <= BATCH_SIZE) {
+            fetch(addresses)
+        } else {
+            // Batch: merge, deduplicate by uniqueKey, re-sort newest first.
+            val seen = mutableSetOf<String>()
+            addresses.chunked(BATCH_SIZE)
+                .flatMap { fetch(it) }
+                .filter { seen.add(it.uniqueKey) }
+                .sortedByDescending { it.timestamp }
         }
-        // Batch: collect and deduplicate by uniqueKey
-        val all = mutableListOf<TransactionRecord>()
-        for (chunk in addresses.chunked(BATCH_SIZE)) {
-            val result = rpcCall("listtransactionsmulti", buildJsonArray {
-                add(buildJsonArray { chunk.forEach { add(it) } }); add(limit); add(offset)
-            })
-            all.addAll(parseTransactionList(result))
-        }
-        val seen = mutableSetOf<String>()
-        return all.filter { seen.add(it.uniqueKey) }
+        val page = newestFirst.drop(skip)
+        return if (limit > 0) page.take(limit) else page
     }
 
     /** Get UTXOs for addresses (batched). */

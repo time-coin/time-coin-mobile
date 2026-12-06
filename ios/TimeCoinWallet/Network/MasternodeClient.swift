@@ -54,20 +54,33 @@ class MasternodeClient {
         return parseTransactionList(result)
     }
 
+    /// Transaction history across multiple addresses (batched), newest first.
+    ///
+    /// `offset` skips that many of the newest entries (for "load more"). The
+    /// node's third `listtransactionsmulti` param is a minimum block height,
+    /// not an offset, so paging is done here: fetch the newest offset+limit
+    /// entries and drop the first `offset`. Works with every node version.
     func getTransactionsMulti(addresses: [String], limit: Int = 50, offset: Int = 0) async throws -> [TransactionRecord] {
+        let skip = max(offset, 0)
+        // 0 means "no limit" to the node.
+        let want = limit > 0 ? limit + skip : 0
+        var newestFirst: [TransactionRecord]
         if addresses.count <= Self.batchSize {
-            let result = try await rpcCall(method: "listtransactionsmulti", params: [addresses, limit, offset])
-            return parseTransactionList(result)
-        }
-        var all: [TransactionRecord] = []
-        var seen = Set<String>()
-        for chunk in addresses.chunked(into: Self.batchSize) {
-            let result = try await rpcCall(method: "listtransactionsmulti", params: [chunk, limit, offset])
-            for tx in parseTransactionList(result) {
-                if seen.insert(tx.uniqueKey).inserted { all.append(tx) }
+            let result = try await rpcCall(method: "listtransactionsmulti", params: [addresses, want])
+            newestFirst = parseTransactionList(result)
+        } else {
+            var all: [TransactionRecord] = []
+            var seen = Set<String>()
+            for chunk in addresses.chunked(into: Self.batchSize) {
+                let result = try await rpcCall(method: "listtransactionsmulti", params: [chunk, want])
+                for tx in parseTransactionList(result) {
+                    if seen.insert(tx.uniqueKey).inserted { all.append(tx) }
+                }
             }
+            newestFirst = all.sorted { $0.timestamp > $1.timestamp }
         }
-        return all
+        let page = Array(newestFirst.dropFirst(skip))
+        return limit > 0 ? Array(page.prefix(limit)) : page
     }
 
     func getUtxos(addresses: [String]) async throws -> [Utxo] {
